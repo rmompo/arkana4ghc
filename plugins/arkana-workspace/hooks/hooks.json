@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/hooks.py\" session-start", "timeoutSec": 10}
+    ],
+    "userPromptSubmitted": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/hooks.py\" prompt", "timeoutSec": 10}
+    ],
+    "preCompact": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/hooks.py\" pre-compact", "timeoutSec": 10}
+    ],
+    "preToolUse": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/hooks.py\" pre-tool-use", "timeoutSec": 10}
+    ]
+  }
+}

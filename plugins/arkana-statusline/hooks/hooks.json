@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/hook.py\" session-start", "timeoutSec": 5}
+    ],
+    "userPromptSubmitted": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/hook.py\" prompt-submit", "timeoutSec": 5}
+    ]
+  }
+}

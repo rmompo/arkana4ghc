@@ -1,0 +1,30 @@
+{
+  "plugin": "arkana-statusline",
+  "contract": 1,
+  "provides": [
+    "install",
+    "check",
+    "fix",
+    "refresh",
+    "choose",
+    "uninstall",
+    "provider"
+  ],
+  "check": "python3 scripts/lib/ops.py check",
+  "data": [
+    {
+      "path": "arkana-statusline/state/sessions/",
+      "class": "local",
+      "description": "coste real de cada sesión de Copilot en créditos de IA, <sid>.json (`cost_credits`); la statusline es su ÚNICA escritora y los hooks de arkana-agentic lo leen para el libro de sesiones"
+    },
+    {
+      "path": "arkana-statusline/state/asked/",
+      "class": "local",
+      "description": "marcas <sessionId> de las sesiones que ya han preguntado qué statusline ver en un componente (se purgan a los 14 días)"
+    }
+  ],
+  "hooks": [
+    "sessionStart",
+    "userPromptSubmitted"
+  ]
+}

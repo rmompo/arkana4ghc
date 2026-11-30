@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/lib/ledger.py\" hook session-start", "timeoutSec": 5},
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/lib/orchestrator.py\" hook", "timeoutSec": 5}
+    ],
+    "sessionEnd": [
+      {"type": "command", "bash": "python3 -I \"${PLUGIN_ROOT}/scripts/lib/ledger.py\" hook session-end", "timeoutSec": 5}
+    ]
+  }
+}

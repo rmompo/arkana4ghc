@@ -1,0 +1,8 @@
+{
+  "name": "arkana-statusline",
+  "version": "1.4.3",
+  "description": "Statusline de Arkana en dos líneas, solo para workspaces de Arkana: ARKANA y los componentes con su rama y estado git, y el plan activo, los créditos de IA y el uso del contexto. Un despachador de usuario elige entre la de Arkana y otra según la carpeta; escribe el coste real de la sesión en créditos",
+  "author": {
+    "name": "R. Mompó Pavesi"
+  }
+}

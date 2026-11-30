@@ -1,0 +1,8 @@
+{
+  "name": "arkana-messaging",
+  "version": "2.1.25",
+  "description": "Mensajes entre los componentes de un workspace de Arkana: put, get, delete (lógico), sync y reconcile; almacén local, sin git ni red",
+  "author": {
+    "name": "R. Mompó Pavesi"
+  }
+}

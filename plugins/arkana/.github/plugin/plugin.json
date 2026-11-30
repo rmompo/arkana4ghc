@@ -1,0 +1,8 @@
+{
+  "name": "arkana",
+  "version": "1.1.14",
+  "description": "Instalación guiada de Arkana: monta el espacio de trabajo mínimo de una vez (workspace, statusline, mensajería, orquestación, conocimiento, tareas, permisos y herramientas) y sugiere añadir el primer componente",
+  "author": {
+    "name": "R. Mompó Pavesi"
+  }
+}

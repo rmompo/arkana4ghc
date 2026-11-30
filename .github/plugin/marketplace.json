@@ -1,0 +1,56 @@
+{
+  "name": "arkana",
+  "owner": {
+    "name": "R. Mompó Pavesi"
+  },
+  "metadata": {
+    "description": "Arkana: gobierno, mensajería, statusline, orquestación, conocimiento, tareas y evolución de un workspace multi-repo"
+  },
+  "plugins": [
+    {
+      "name": "arkana",
+      "source": "./plugins/arkana",
+      "description": "Instalación guiada: /arkana:install monta el espacio de trabajo mínimo (workspace, statusline, mensajería, orquestación, conocimiento, tareas, permisos y herramientas) y sugiere añadir el primer componente"
+    },
+    {
+      "name": "arkana-workspace",
+      "source": "./plugins/arkana-workspace",
+      "description": "Gobierno del workspace: componentes, permisos R/E/W (rew-grants), credenciales, herramientas, red/VPN, convención de commits, comprobaciones (check/fix), export/import y handover"
+    },
+    {
+      "name": "arkana-messaging",
+      "source": "./plugins/arkana-messaging",
+      "description": "Mensajes entre los componentes de un workspace: put, get, delete (lógico), sync y reconcile; almacén local y hooks"
+    },
+    {
+      "name": "arkana-statusline",
+      "source": "./plugins/arkana-statusline",
+      "description": "Statusline de Arkana en dos líneas, solo para workspaces de Arkana: ARKANA y los componentes con su rama y estado git, y el plan activo, créditos de IA y modelo de Copilot. Un despachador de usuario elige entre la de Arkana, la de plugin4cc y otra según la carpeta; escribe el coste real de la sesión"
+    },
+    {
+      "name": "arkana-agentic",
+      "source": "./plugins/arkana-agentic",
+      "description": "Orquestación multi-repo: plan aprobado por el usuario, un worker a la vez sin shell, adaptadores por tipo de componente, verificación por scripts, límites, libro de planes y sesiones y costes"
+    },
+    {
+      "name": "arkana-knowledge",
+      "source": "./plugins/arkana-knowledge",
+      "description": "Conocimiento común versionado: notas con UUID y Changelog, y documentos de origen con su versión en Markdown; ingesta desde arkana-incoming, consulta por topic y componente y borrado lógico"
+    },
+    {
+      "name": "arkana-todo",
+      "source": "./plugins/arkana-todo",
+      "description": "Lista de tareas pendientes de la persona usuaria: local, con prioridad, vencimiento y componente, cierre reversible y borrado lógico"
+    },
+    {
+      "name": "arkana-note",
+      "source": "./plugins/arkana-note",
+      "description": "Notas de la persona usuaria: locales, con título, texto y componente (alias o *), borrado lógico; salen en el BRIEF de la sesión"
+    },
+    {
+      "name": "arkana-evolve",
+      "source": "./plugins/arkana-evolve",
+      "description": "Evolución de una instalación de Arkana: migraciones numeradas, idempotentes y con --dry-run que llevan el layout (carpetas, registro del proyecto, datos) de una versión a otra, y actualizadores de máquina que dejan al día cada terminal tras actualizar Arkana (apply, check)"
+    }
+  ]
+}

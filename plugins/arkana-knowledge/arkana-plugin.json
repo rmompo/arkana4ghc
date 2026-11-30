@@ -1,0 +1,37 @@
+{
+  "plugin": "arkana-knowledge",
+  "contract": 1,
+  "provides": [
+    "install",
+    "check",
+    "fix",
+    "add",
+    "query",
+    "modify",
+    "delete",
+    "ingest"
+  ],
+  "requires": [
+    {
+      "plugin": "arkana-workspace"
+    }
+  ],
+  "check": "python3 scripts/lib/knowledge.py validate",
+  "data": [
+    {
+      "path": "arkana-knowledge/index.json",
+      "class": "local",
+      "description": "índice derivado de notas y documentos (se reconstruye solo; vive en .arkana/)"
+    },
+    {
+      "path": "arkana-knowledge/sessions/",
+      "class": "local",
+      "description": "avisos de ingesta ya dados en cada sesión"
+    }
+  ],
+  "hooks": [
+    "sessionStart",
+    "userPromptSubmitted",
+    "preCompact"
+  ]
+}

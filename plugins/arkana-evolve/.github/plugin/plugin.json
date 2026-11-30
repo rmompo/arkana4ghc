@@ -1,0 +1,8 @@
+{
+  "name": "arkana-evolve",
+  "version": "0.6.4",
+  "description": "Evolución de una instalación de Arkana: migraciones numeradas, idempotentes y con --dry-run que llevan el layout (carpetas, registro del proyecto, datos) de una versión a otra, y actualizadores de máquina que dejan al día cada terminal tras actualizar Arkana (apply, check)",
+  "author": {
+    "name": "R. Mompó Pavesi"
+  }
+}
