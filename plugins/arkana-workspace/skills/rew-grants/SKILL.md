@@ -1,8 +1,8 @@
 ---
 name: rew-grants
-description: "Muestra la matriz de permisos R/E/W entre ARKANA y los componentes (el modelo, generado desde el manifiesto) y comprueba que la guardia de permisos (hook preToolUse del plugin arkana-workspace) la está aplicando. Solo lectura; sirve también para regenerar la tabla de organizacion-proyecto.md. Also invoked explicitly as /arkana-workspace:rew-grants"
+description: "Muestra la matriz de permisos R/E/W entre ARKANA y los componentes (el modelo, generado desde el manifiesto) y comprueba que la guardia de permisos (hook preToolUse del plugin arkana-workspace) la está aplicando. Solo lectura (los permisos entre componentes se cambian con `/arkana-workspace:grant`); sirve también para regenerar la tabla de organizacion-proyecto.md. Also invoked explicitly as /arkana-workspace:rew-grants"
 allowed-tools: []
-version: 31
+version: 32
 ---
 
 <!-- arkana-port:skill-root -->
@@ -23,7 +23,7 @@ Herramienta: `python3 "<SKILL_DIR>/../../scripts/lib/permissions.py" <subcomando
    ```bash
    python3 "<SKILL_DIR>/../../scripts/lib/permissions.py" matrix
    ```
-   Celda = las letras de lo que se puede hacer: **R**ead, **E**dit, **W**rite; mayúscula = concedido, minúscula = pregunta (`REW`, `RE`, `R`, `Re`). **Lo que no aparece, no se puede.** La diagonal es `REW` para todos, también ARKANA, **salvo en los componentes `mode: reference`**: la columna de un componente de referencia es `Rxx` (solo lectura) para todos los actores, también ARKANA y él mismo. Con `--component <alias>` (repetible) se limita a esas filas; con `--json` sale estructurado; con `--format md` en tabla Markdown. `expected` imprime las reglas `allow`/`deny` de ruta de cada actor.
+   Celda = las letras de lo que se puede hacer: **R**ead, **E**dit, **W**rite; mayúscula = concedido, minúscula = pregunta (`REW`, `RE`, `R`, `Re`). Una **`c`** minúscula al final (`REWc`) indica que un *grant* incluye el commit en ese repo; `REW` sin `c` sobre un componente ajeno es un grant sin commit. **Lo que no aparece, no se puede.** La diagonal es `REW` para todos, también ARKANA, **salvo en los componentes `mode: reference`**: la columna de un componente de referencia es `Rxx` (solo lectura) para todos los actores, también ARKANA y él mismo. Con `--component <alias>` (repetible) se limita a esas filas; con `--json` sale estructurado; con `--format md` en tabla Markdown. `expected` imprime las reglas `allow`/`deny` de ruta de cada actor.
 
 2. Estado de la guardia (`status`):
 
@@ -41,4 +41,4 @@ Herramienta: `python3 "<SKILL_DIR>/../../scripts/lib/permissions.py" <subcomando
 ## Reglas
 
 - Solo lectura. No muestres el contenido de ningún fichero de credenciales.
-- No existe `apply`: no hay ficheros de permisos que generar. La política vive en `lib/permissions.py` y `lib/guard.py`; una regla nueva se añade ahí, nunca a mano.
+- No existe `apply`: no hay ficheros de permisos que generar. La política vive en `lib/permissions.py` y `lib/guard.py`; una regla nueva se añade ahí, nunca a mano. Los permisos entre componentes son *grants* del manifiesto: `permissions.py grants` los lista y `/arkana-workspace:grant` los cambia (solo desde ARKANA).

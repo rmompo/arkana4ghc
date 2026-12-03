@@ -9,7 +9,7 @@ Versión del plugin: 6.1.0 (`.github/plugin/plugin.json`). Contrato `arkana-plug
 1. [Objetivo](#1-objetivo)
 2. [Relación con los otros plugins](#2-relación-con-los-otros-plugins)
 3. [Modelo de datos y conceptos](#3-modelo-de-datos-y-conceptos)
-4. [Referencia de skills](#4-referencia-de-skills) (`install`, `check`, `fix`, `component`, `config`, `status`, `sync`, `rew-grants`, `export`, `import`, `handover`)
+4. [Referencia de skills](#4-referencia-de-skills) (`install`, `check`, `fix`, `component`, `config`, `status`, `sync`, `rew-grants`, `grant`, `export`, `import`, `handover`)
 5. [Herramientas auxiliares sin skill](#5-herramientas-auxiliares-sin-skill) (`credentials.py`, `arkana-exec.sh`, asistente de git)
 6. [Hooks](#6-hooks)
 7. [Variables de entorno y localización del workspace](#7-variables-de-entorno-y-localización-del-workspace)
@@ -262,6 +262,7 @@ Resumen:
 | `status` | nada | no | `lib/status.py` |
 | `sync` | referencias git (`FETCH_HEAD`, remotas) | sí, acotada | `lib/sync.py` |
 | `rew-grants` | nada | no | `lib/permissions.py` |
+| `grant` | `grants` del manifiesto (con copia) | no | `lib/permissions.py grant\|revoke\|grants` |
 | `export` | un ZIP | no | `lib/transfer.py export` |
 | `import` | `.arkana/*` (con copia) | no | `lib/transfer.py import` |
 | `handover` | opcionalmente un informe | no | `lib/handover.py` |
@@ -629,11 +630,12 @@ Si algo está por bajar, se informa al usuario y se le pregunta; integrar es dec
 - **Componentes de referencia (`mode: reference`):** sobre ellos, `R` y `deny Edit` para **todos los actores**, ARKANA y él mismo incluidos (lo que su propio tooling escribe corre por shell y no lo gobiernan estas reglas de ruta). Lo que él pueda hacer sobre los demás no cambia. Un componente de trabajo anidado en su carpeta no debería existir: el `deny` de ruta lo cubriría.
 - Cada componente: R/E/W sobre sí mismo y sobre ARKANA; solo R sobre los demás, con `deny Edit` explícito; sobre los anidados en su carpeta: R y `deny Edit`; sobre la carpeta que lo contiene: solo R, sin `deny` (taparía lo suyo).
 - Para todos: `deny Read` y `deny Edit` de `.arkana/.credentials`; `deny Edit` de `.arkana/arkana-agentic/` (lo escribe `agentic.sh`).
+- **Grants** (`grants` en `core/workspace.json`, ver 4.8b): suman al actor R/E/W sobre un componente ajeno (y los anidados en él). Nunca alcanzan `.credentials`, `agentic-state` ni `core`, ni levantan el solo-lectura de un `mode: reference`. Sin `commit`, `git add/commit…` sigue denegado en ese repo.
 - Precedencia `deny` > `ask` > `allow`; `Edit` cubre `Write`; sin regla = sin opinión de la guardia (decide el motor de permisos de Copilot).
 
 **Orden exacta:**
 
-1. `python3 scripts/lib/permissions.py matrix`. Filas = actores, columnas = piezas más `.credentials`, `agentic-state` y `core`. La celda muestra **solo las letras concedidas**: **R**ead, **E**dit, **W**rite; mayúscula = concedido, minúscula = pregunta (`ask`). `Rxx` se ve `R`; `xxx` se ve vacía: **celda vacía = sin ningún acceso** (denegado o sin regla). La diagonal es `REW` para todos, también ARKANA.
+1. `python3 scripts/lib/permissions.py matrix`. Filas = actores, columnas = piezas más `.credentials`, `agentic-state` y `core`. La celda muestra **solo las letras concedidas**: **R**ead, **E**dit, **W**rite; mayúscula = concedido, minúscula = pregunta (`ask`). `Rxx` se ve `R`; `xxx` se ve vacía: **celda vacía = sin ningún acceso** (denegado o sin regla). La diagonal es `REW` para todos, también ARKANA. **Notación `c`:** una `c` minúscula al final de la celda indica que un grant incluye el commit en ese repo (`REWc`); `REW` sin `c` sobre un componente ajeno es un grant sin commit. En `--json` la celda es `"REWc"`.
 2. `permissions.py status [--component A] [--json]` (o `diff`, que es lo mismo): estado de la guardia por actor.
 3. El skill presenta primero la matriz y luego el estado (`FAIL` antes que `WARN`). Si la guardia no está activa, explica la causa.
 
@@ -644,6 +646,9 @@ Si algo está por bajar, se informa al usuario y se le pregunta; integrar es dec
 | `expected` | Imprime en JSON las reglas `{"allow","deny"}` de ruta de cada actor. Salida 0 |
 | `matrix` | Matriz del modelo (ver opciones). Salida 0 |
 | `diff` / `status` | Estado de la guardia. Salida 1 si alguno es `FAIL` |
+| `grants [--actor X] [--target Y]` | Lista los grants (`ACTOR → TARGET  REWc`). Salida 0 |
+| `grant --actor X --target Y` | Ver 4.8b |
+| `revoke --actor X --target Y` | Ver 4.8b |
 
 No existe `apply`: no hay ficheros que generar.
 
@@ -682,6 +687,24 @@ app     REW    REW R   R               R             REW
 api     REW    R   REW R               R             REW
 docs    REW    R   R   REW             R             REW
 ```
+
+---
+
+### 4.8b `/arkana-workspace:grant`
+
+**Para qué sirve.** Concede, retira o lista **permisos entre componentes** que se suman al modelo fijo de 4.8. Caso típico: que `a13x21x` tenga R/E/W y commit sobre `p1a2` para refinar su plugin sin intermediarios.
+
+**Almacén.** Clave `grants` de `core/workspace.json` (versionable y exportable):
+
+```json
+"grants": [{"actor": "a13x21x", "target": "p1a2", "tools": ["Read", "Edit", "Write"], "commit": true}]
+```
+
+**Reglas.** Actor y target existen y **no son ARKANA**, actor ≠ target, un solo grant por par. Edit y Write van juntas (Edit cubre Write) y `commit` exige Edit. El grant cubre también los componentes anidados en el target. Nunca alcanza `.arkana/.credentials`, `agentic-state` ni `core`, y un componente `mode: reference` sigue siendo solo lectura (`grant` lo rechaza). Sin `commit`, `git add/commit…` sigue denegado en ese repo; los commits con `Co-authored-by` se deniegan siempre. **Solo se ejecuta desde ARKANA**: un componente no puede concederse permisos ni a sí mismo ni a otros. El skill confirma con `ask_user`.
+
+`python3 scripts/lib/permissions.py grant --actor X --target Y [--tools R,E,W] [--commit] [--dry-run] [--json]` (sin `--tools`, solo `R`; `--commit` exige `E`) · `revoke --actor X --target Y [--dry-run] [--json]` · `grants [--actor X] [--target Y] [--json]`. Son idempotentes (`added`, `updated`, `removed`, `unchanged`); cada cambio hace copia en `arkana-workspace/bak/`. Salida 2 si se rechaza.
+
+**Escribe:** solo `core/workspace.json`. **Red:** no.
 
 ---
 

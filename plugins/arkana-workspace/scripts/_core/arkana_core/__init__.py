@@ -4,4 +4,4 @@ Fuente canónica en `lib/arkana_core/`. Cada plugin lleva una copia en `scripts/
 `scripts/vendor-core.sh` (un plugin instalado no puede referenciar a otro: Copilot CLI los copia a su caché).
 Solo biblioteca estándar de Python.
 """
-CORE_VERSION = "1.15.0"
+CORE_VERSION = "1.16.0"

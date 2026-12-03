@@ -1,5 +1,6 @@
 """Hooks de Arkana para Copilot CLI: directrices de la pieza al modelo (`additionalContext`) y estado de sesión, guardia `preToolUse` y BRIEF a demanda; solo local; nada en workers ni fuera de un workspace."""
 import importlib.util
+from pathlib import Path
 import json
 import re
 import os
@@ -584,6 +585,58 @@ class TestGuardia(unittest.TestCase):
             self.assertEqual(self.pre(lab, app, "view", path="a"), {})
             log = os.path.join(lab.home_dir, ".copilot", "plugin-data", "arkana-workspace", "guard-errors.log")
             self.assertTrue(os.path.isfile(log))
+
+    def conceder(self, lab, *a):
+        r = subprocess.run([sys.executable, "-I", os.path.join(E.SCRIPTS, "lib", "permissions.py"), "grant", "--actor", "app", "--target", "api", *a, "--home", lab.arkana],
+                           cwd=lab.arkana, capture_output=True, text=True, env=dict(os.environ, HOME=lab.home_dir))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_grant_permite_editar_escribir_y_shell_en_el_target_y_deniega_lo_demas(self):
+        with TC.CLab() as lab:
+            app, api = os.path.join(lab.ws, "app"), os.path.join(lab.ws, "api")
+            self.assertEqual(self.pre(lab, app, "edit", path=os.path.join(api, "A.java"))["permissionDecision"], "deny")
+            self.conceder(lab, "--tools", "R,E,W")
+            for tool in ("edit", "create"):
+                self.assertEqual(self.pre(lab, app, tool, path=os.path.join(api, "A.java")), {}, tool)
+            self.assertEqual(self.pre(lab, app, "bash", command="echo x > ../api/a.txt && touch ../api/b"), {})
+            self.assertEqual(self.pre(lab, app, "edit", path=os.path.join(lab.ws, "docs", "d.md"))["permissionDecision"], "deny")      # otro componente: igual
+            self.assertEqual(self.pre(lab, app, "edit", path=os.path.join(lab.arkana, ".arkana", ".credentials"))["permissionDecision"], "deny")
+            self.assertEqual(self.pre(lab, app, "bash", command="cat ../api/.arkana/.credentials")["permissionDecision"], "deny")
+
+    def test_el_commit_en_el_target_solo_con_commit_y_sin_coautor(self):
+        with TC.CLab() as lab:
+            app = os.path.join(lab.ws, "app")
+            commit = 'cd ../api && git commit -m "feat(api): x"'
+            self.assertEqual(self.pre(lab, app, "bash", command=commit)["permissionDecision"], "deny")                 # sin grant
+            self.conceder(lab, "--tools", "R,E,W")
+            self.assertEqual(self.pre(lab, app, "bash", command=commit)["permissionDecision"], "deny")                 # grant sin commit
+            self.assertEqual(self.pre(lab, app, "bash", command="cd ../api && git status"), {})
+            self.conceder(lab, "--tools", "R,E,W", "--commit")
+            self.assertEqual(self.pre(lab, app, "bash", command=commit), {})
+            self.assertEqual(self.pre(lab, app, "bash", command="git -C ../api add -A"), {})
+            self.assertEqual(self.pre(lab, app, "bash", command="cd ../docs && git commit -m x")["permissionDecision"], "deny")   # otro repo
+            msg = 'cd ../api && git commit -m "feat(api): x\n\nCo-authored-by: Copilot <1+Copilot@users.noreply.github.com>"'
+            self.assertIn("Co-authored-by", self.pre(lab, app, "bash", command=msg)["permissionDecisionReason"])
+
+    def test_un_componente_no_se_concede_permisos_desde_su_carpeta(self):
+        with TC.CLab() as lab:
+            app = os.path.join(lab.ws, "app")
+            r = subprocess.run([sys.executable, "-I", os.path.join(E.SCRIPTS, "lib", "permissions.py"), "grant", "--actor", "app", "--target", "api", "--tools", "R,E,W",
+                                "--home", lab.arkana], cwd=app, capture_output=True, text=True, env=dict(os.environ, HOME=lab.home_dir))
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("ARKANA", r.stderr)
+            self.assertEqual(self.pre(lab, app, "edit", path=os.path.join(lab.ws, "api", "A.java"))["permissionDecision"], "deny")
+
+    def test_la_guardia_falla_cerrada_si_los_grants_son_invalidos(self):
+        with TC.CLab() as lab:
+            app = os.path.join(lab.ws, "app")
+            f = os.path.join(lab.arkana, ".arkana", "core", "workspace.json")
+            d = json.loads(Path(f).read_text())
+            d["grants"] = [{"actor": "app", "target": "arkana", "tools": ["Edit", "Write"]}]
+            Path(f).write_text(json.dumps(d))
+            d = self.pre(lab, app, "edit", path=os.path.join(lab.ws, "api", "A.java"))
+            self.assertEqual(d["permissionDecision"], "deny")
+            self.assertIn("error interno", d["permissionDecisionReason"])
 
 
 if __name__ == "__main__":

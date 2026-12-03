@@ -101,6 +101,32 @@ def validate(data):
             errs.append(f"{alias}: la ruta {p!r} ya la usa {paths[n]}")
         else:
             paths[n] = alias
+    errs += grant_errors(data, seen)
+    return errs
+
+
+def grant_errors(data, aliases):
+    """Errores de `grants` (permisos entre componentes): actor y target existen y no son ARKANA, actor ≠ target, sin pares repetidos,
+    `commit` solo con `Edit`. `aliases` = alias válidos del manifiesto (incluido `arkana`)."""
+    errs, pares = [], set()
+    for g in data.get("grants", []):
+        a, t = canon(g.get("actor", "")), canon(g.get("target", ""))
+        tag = f"grant {a}→{t}"
+        for who, v in (("actor", a), ("target", t)):
+            if v == "arkana":
+                errs.append(f"{tag}: {who} no puede ser ARKANA")
+            elif v not in aliases:
+                errs.append(f"{tag}: el {who} {v!r} no existe")
+        if a == t:
+            errs.append(f"{tag}: actor y target no pueden ser el mismo")
+        if (a, t) in pares:
+            errs.append(f"{tag}: repetido")
+        pares.add((a, t))
+        tools = g.get("tools", [])
+        if ("Edit" in tools) != ("Write" in tools):
+            errs.append(f"{tag}: Edit y Write van juntas (Edit cubre Write)")
+        if g.get("commit") and "Edit" not in tools:
+            errs.append(f"{tag}: `commit` exige Edit")
     return errs
 
 

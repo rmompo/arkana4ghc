@@ -1,11 +1,11 @@
 {
   "files": {
-    "__init__.py": "85e4675fb4a67486f589e917b6057486431298649f3c4da4cba9e2823f045df5",
+    "__init__.py": "35c1304f6ea9f2dda511a782a610b39bda63cdde8c763eb342eb4d80309839e4",
     "arkana-core.sh": "003b403ca0dc1a987e96570b407d7e794a13b572c2b620f5229ba79e92b5a02d",
     "contract.py": "3265dd47cad446eb902a18b55fff1da3425509ecc08ae9bbe3252fd2b2d8108e",
     "datafiles.py": "18b265a206642c364ad9f4dbfdc666100d0ccc813f449adec6c4c59a3b1dd4af",
     "locate.py": "1befba1b0612b46a82b99d1e054ad8fcf11e761494332cb91b532e15f54907f3",
-    "manifest.py": "c693ae6f7a5992fd48874c5f889be3903e2d247cfc2751860fad0cac20c1486a",
+    "manifest.py": "9b90d0ed7aed0528244d0d89a5c611a285884e90d5f86526e29486cdc204cd69",
     "netguard.py": "8a97327dce48a6c4fc3119b2444e675ddf49e96ca1a6996134aeae654b8c3771",
     "output.py": "ab89bd5651df3855d75eabff201f94b85498988304137d12fece88d4fe988c5c",
     "project.py": "833865422ebfe6d8a7b728a8aff31c8a7c8f824dd698c773c4a783a021d93374",
@@ -13,8 +13,8 @@
     "schemas/arkana-plugin.schema.json": "954041b33b938a44d246ab5d44ab60d45eb688c937629191a4cc4f24750aa59a",
     "schemas/arkana.schema.json": "633aa8079a1c19877f09287b878a5369fc348fae2272d0dd778501326494be8e",
     "schemas/tools.schema.json": "87c103def8cad171c7e2f0c6a85c2896fe7a33f0974c19bba0444f03cf66d3e5",
-    "schemas/workspace.schema.json": "49f1baf60da3c8a00d94274d8b50a74d08903eb0da1885d728b18a9ce636bb54"
+    "schemas/workspace.schema.json": "174c363113e0ec3a38f4b3ee63721ef225aeb9d008732188462e9bab8d44fec1"
   },
   "source": "lib/arkana_core",
-  "version": "1.15.0"
+  "version": "1.16.0"
 }

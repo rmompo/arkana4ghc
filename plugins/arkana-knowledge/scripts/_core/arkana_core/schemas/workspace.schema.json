@@ -94,6 +94,42 @@
         }
       }
     },
+    "grants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "actor",
+          "target",
+          "tools"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Read",
+                "Edit",
+                "Write"
+              ]
+            }
+          },
+          "commit": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
     "components": {
       "type": "array",
       "items": {

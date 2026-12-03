@@ -178,5 +178,92 @@ class TestReferenciaSoloLectura(unittest.TestCase):
                         self.assertEqual(antes[actor][dest], despues[actor][dest], (actor, dest))
 
 
+class TestGrants(unittest.TestCase):
+    def run_cli(self, lab, cwd, *a):
+        return subprocess.run([sys.executable, "-I", os.path.join(E.SCRIPTS, "lib", "permissions.py"), *a, "--home", lab.arkana], cwd=cwd, capture_output=True, text=True,
+                              env=dict(os.environ, HOME=lab.home_dir, COPILOT_HOME=os.path.join(lab.home_dir, ".copilot")))
+
+    def conceder(self, lab, *a, cwd=None):
+        r = self.run_cli(lab, cwd or lab.arkana, "grant", "--actor", "docs", "--target", "api", "--json", *a)
+        lab.w = manifest.load(lab.arkana)
+        return r
+
+    def test_grant_da_rew_y_commit_y_es_idempotente(self):
+        with PLab() as lab:
+            r = self.conceder(lab, "--tools", "R,E,W", "--commit")
+            self.assertEqual((r.returncode, json.loads(r.stdout)["status"]), (0, "added"), r.stderr)
+            self.assertEqual(P.matrix(lab.w)["docs"]["api"], "REWc")
+            self.assertEqual(P.matrix(lab.w)["app"]["api"], "Rxx")                              # el resto, igual
+            self.assertEqual(json.loads(self.conceder(lab, "--tools", "R,E,W", "--commit").stdout)["status"], "unchanged")
+            self.assertEqual(len(lab.w.data["grants"]), 1)
+            self.assertEqual(json.loads(self.conceder(lab, "--tools", "R,E,W").stdout)["status"], "updated")
+            self.assertEqual(P.matrix(lab.w)["docs"]["api"], "REW")                                   # sin commit: sin `c`
+            self.assertEqual(json.loads(self.run_cli(lab, lab.arkana, "grants", "--json").stdout)["grants"][0]["commit"], False)
+
+    def test_dry_run_no_escribe_y_revoke_es_idempotente(self):
+        with PLab() as lab:
+            self.assertEqual(json.loads(self.conceder(lab, "--tools", "E", "--dry-run").stdout)["status"], "added")
+            self.assertNotIn("grants", manifest.load(lab.arkana).data)
+            self.conceder(lab, "--tools", "E")
+            self.assertEqual(P.parse_tools("E"), ["Read", "Edit", "Write"])                                  # E implica W
+            rv = lambda: json.loads(self.run_cli(lab, lab.arkana, "revoke", "--actor", "docs", "--target", "api", "--json").stdout)["status"]
+            self.assertEqual((rv(), rv()), ("removed", "unchanged"))
+            self.assertEqual(P.matrix(manifest.load(lab.arkana))["docs"]["api"], "Rxx")
+
+    def test_solo_arkana_concede_y_nadie_se_autoconcede(self):
+        with PLab() as lab:
+            app = os.path.join(lab.ws, "app")
+            for args in (("grant", "--actor", "app", "--target", "api", "--tools", "R,E,W"), ("grant", "--actor", "docs", "--target", "app", "--tools", "R,E,W"),
+                         ("revoke", "--actor", "docs", "--target", "api")):
+                self.assertEqual(self.run_cli(lab, app, *args).returncode, 2, args)
+            self.assertNotIn("grants", manifest.load(lab.arkana).data)
+
+    def test_validacion_arkana_inexistentes_mismo_y_commit_sin_edit(self):
+        with PLab() as lab:
+            for args in (("--actor", "arkana", "--target", "api"), ("--actor", "docs", "--target", "arkana"), ("--actor", "nada", "--target", "api"),
+                         ("--actor", "api", "--target", "api"), ("--actor", "docs", "--target", "api", "--commit"),
+                         ("--actor", "app", "--target", "app-web", "--tools", "R,E,W")):          # anidado en el propio actor: sin efecto
+                self.assertEqual(self.run_cli(lab, lab.arkana, "grant", *args).returncode, 2, args)
+            d = json.loads(Path(lab.arkana, ".arkana", "core", "workspace.json").read_text())
+            d["grants"] = [{"actor": "docs", "target": "arkana", "tools": ["Read"]}]
+            self.assertTrue(manifest.validate(d))
+
+    def test_precedencia_credenciales_y_agentic_state_intocables(self):
+        with PLab() as lab:
+            self.conceder(lab, "--tools", "R,E,W", "--commit")
+            rules = P.expected(lab.w, "docs")
+            for dest in (".credentials", "agentic-state"):
+                self.assertEqual(P.matrix(lab.w)["docs"][dest][1], "x", dest)
+            self.assertEqual(P.decide(rules, "Read", os.path.join(lab.w.state, ".credentials")), "deny")
+            self.assertEqual(P.decide(rules, "Edit", os.path.join(lab.w.state, "arkana-agentic", "x")), "deny")
+            self.assertEqual(P.decide(rules, "Edit", os.path.join(lab.w.path("api"), "A.java")), "allow")
+            self.assertEqual(P.decide({"allow": rules["allow"], "ask": [P.fmt("Edit", lab.w.path("api"))], "deny": []}, "Edit", os.path.join(lab.w.path("api"), "A.java")), "ask")   # ask > allow
+
+    def test_un_componente_de_referencia_sigue_siendo_solo_lectura_con_grant(self):
+        with PLab() as lab:
+            self.conceder(lab, "--tools", "R,E,W", "--commit")
+            f = os.path.join(lab.arkana, ".arkana", "core", "workspace.json")
+            d = json.loads(Path(f).read_text())
+            next(c for c in d["components"] if c["alias"] == "api").update(mode="reference")
+            d["schema"] = 2
+            Path(f).write_text(json.dumps(d))
+            w = manifest.load(lab.arkana)
+            self.assertEqual(P.matrix(w)["docs"]["api"], "Rxx")
+            self.assertEqual(self.run_cli(lab, lab.arkana, "grant", "--actor", "specs", "--target", "api", "--tools", "R,E,W").returncode, 2)
+
+    def test_el_grant_cubre_los_anidados_y_no_a_los_demas(self):
+        with PLab() as lab:
+            self.run_cli(lab, lab.arkana, "grant", "--actor", "docs", "--target", "app", "--tools", "R,E,W")
+            m = P.matrix(manifest.load(lab.arkana))["docs"]
+            self.assertEqual((m["app"], m["app-web"], m["app-ui"], m["api"]), ("REW", "REW", "REW", "Rxx"))
+
+    def test_matriz_md_y_text_muestran_la_c(self):
+        with PLab() as lab:
+            self.conceder(lab, "--tools", "R,E,W", "--commit")
+            self.assertIn("`REWc`", self.run_cli(lab, lab.arkana, "matrix", "--format", "md").stdout)
+            self.assertIn("REWc", self.run_cli(lab, lab.arkana, "matrix", "--component", "docs").stdout)
+            self.assertIn("DOCS → API  REWc", self.run_cli(lab, lab.arkana, "grants").stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@
     "status",
     "sync",
     "rew-grants",
+    "grant",
     "export",
     "import",
     "handover",
@@ -24,7 +25,7 @@
     {
       "path": "core/workspace.json",
       "class": "config",
-      "description": "manifiesto portable: ARKANA y componentes"
+      "description": "manifiesto portable: ARKANA, componentes y grants (permisos entre componentes)"
     },
     {
       "path": "arkana-workspace/tools.json",
